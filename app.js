@@ -13,7 +13,9 @@ function render(){
  for(const [m,code,company,day,time,end,sourceUrl] of found.slice(offset,offset+25)){
   const card=node('article'), refs=node('div');refs.className='linkrow';
   refs.append(link(notice(m,code,day,sourceUrl),'直達官網：這家公司當月法說'),link(formalQuotes(m,code,day),'官方個股價量'),link(formalIndex(m,day),'官方市場指數'));
-  card.append(node('h2',code+' '+company+'｜'+day+(end?' 至 '+end:time?' '+time:'')),node('p',(m==='TWSE'?'上市':'上櫃')+'｜法說會公告'),node('small',end?'多日活動，無單一反應時點。公開版不內嵌價格。':'公開版不內嵌價格或報酬，請由下方查看官方報表。'),refs);
+  const multiDay=Boolean(end&&end!==day);
+  const when=multiDay?'法說活動期間（官方公告）：'+day+' 至 '+end:'法說日：'+day+(time?' '+time:'');
+  card.append(node('h2',code+' '+company),node('p',when),node('p',(m==='TWSE'?'上市':'上櫃')+'｜法說會公告'),node('small',multiDay?'單一法說日：官方未另列；實際場次請查官網。':'公開版不內嵌價格或報酬，請由下方查看官方報表。'),refs);
   $('results').append(card);
  }
  offset=Math.min(found.length,offset+25);$('more').hidden=offset>=found.length;
@@ -23,8 +25,9 @@ $('search').addEventListener('submit',async e=>{e.preventDefault();const run=++s
  if(!q||from&&to&&from>to){$('status').textContent=!q?'請先輸入股票代號或公司名稱。':'起日不能晚於迄日。';return;}
  $('status').textContent='查詢中…';
  try{const d=await load();if(run!==seq)return;
- $('coverage').textContent='資料索引 '+d.events.length.toLocaleString('zh-TW')+' 筆｜'+d.dates.join(' 至 ')+'｜涵蓋 '+d.groups+' 個市場月份，並非保證完整。';
+ $('coverage').textContent='資料索引 '+d.events.length.toLocaleString('zh-TW')+' 筆｜索引涵蓋期間：'+d.dates.join(' 至 ')+'｜涵蓋 '+d.groups+' 個市場月份，並非保證完整。';
  const code=/^[0-9]{4,7}[A-Z]?$/.test(q);found=d.events.filter(x=>(code?x[1]===q:normalize(x[2]).includes(q)||x[1].startsWith(q))&&(!m||x[0]===m)&&(!from||(x[5]||x[3])>=from)&&(!to||x[3]<=to));offset=0;render();
  }catch{if(run===seq){$('status').textContent='本頁索引暫時無法載入。';const code=/^[0-9]{4,7}[A-Z]?$/.test(q);const p=node('p','可以改走 ');p.append(link(mopsForm,code?'公開資訊觀測站，輸入 '+q:'公開資訊觀測站'));$('results').append(p);}}
 });
 $('more').addEventListener('click',render);
+
